@@ -203,65 +203,67 @@ class JadwalController extends Controller
         }
 
         try {
-            DB::transaction(function () use (
-                $data,
-                $idTentor,
-                $jamMulai,
-                $jamSelesai
-            ) {
-                // Ambil jadwal lama dan kunci selama transaksi
-                $lama = DB::table('jadwal')
-                    ->where('id_jadwal', $data['id_jadwal'])
-                    ->where('id_tentor', $idTentor)
-                    ->where('status', 'terjadwal')
-                    ->lockForUpdate()
-                    ->first();
+            // Memulai transaksi database
+            DB::beginTransaction();
 
-                if (!$lama) {
-                    abort(
-                        403,
-                        'Jadwal bukan milikmu atau sudah tidak dapat diubah.'
-                    );
-                }
+            // Ambil jadwal lama dan kunci selama transaksi
+            $lama = DB::table('jadwal')
+                ->where('id_jadwal', $data['id_jadwal'])
+                ->where('id_tentor', $idTentor)
+                ->where('status', 'terjadwal')
+                ->lockForUpdate()
+                ->first();
 
-                // Simpan data jadwal lama sebagai JSON
-                $snapshotLama = [
-                    'tanggal_lama' => $lama->tanggal,
-                    'mulai_lama' => Carbon::parse($lama->jam_mulai)->format('H:i'),
-                    'selesai_lama' => Carbon::parse($lama->jam_selesai)->format('H:i'),
-                    'catatan' => $data['catatan'] ?? null
-                ];
+            if (!$lama) {
+                abort(
+                    403,
+                    'Jadwal bukan milikmu atau sudah tidak dapat diubah.'
+                );
+            }
 
-                // Simpan riwayat perubahan
-                DB::table('pengajuan_jadwal')->insert([
-                    'id_jadwal_lama' => $lama->id_jadwal,
-                    'id_kelas' => $lama->id_kelas,
-                    'id_tentor' => $idTentor,
-                    'tanggal_baru' => $data['tanggal'],
+            // Simpan data jadwal lama sebagai JSON
+            $snapshotLama = [
+                'tanggal_lama' => $lama->tanggal,
+                'mulai_lama' => Carbon::parse($lama->jam_mulai)->format('H:i'),
+                'selesai_lama' => Carbon::parse($lama->jam_selesai)->format('H:i'),
+                'catatan' => $data['catatan'] ?? null
+            ];
+
+            // Simpan riwayat perubahan
+            DB::table('pengajuan_jadwal')->insert([
+                'id_jadwal_lama' => $lama->id_jadwal,
+                'id_kelas' => $lama->id_kelas,
+                'id_tentor' => $idTentor,
+                'tanggal_baru' => $data['tanggal'],
+                'jam_mulai' => $jamMulai->format('H:i:s'),
+                'jam_selesai' => $jamSelesai->format('H:i:s'),
+                'alasan' => json_encode($snapshotLama),
+                'status' => 'diubah',
+                'created_at' => now(),
+                'updated_at' => now()
+            ]);
+
+            // Perbarui jadwal secara langsung
+            DB::table('jadwal')
+                ->where('id_jadwal', $lama->id_jadwal)
+                ->where('id_tentor', $idTentor)
+                ->update([
+                    'tanggal' => $data['tanggal'],
                     'jam_mulai' => $jamMulai->format('H:i:s'),
-                    'jam_selesai' => $jamSelesai->format('H:i:s'),
-                    'alasan' => json_encode($snapshotLama),
-                    'status' => 'diubah',
-                    'created_at' => now(),
-                    'updated_at' => now()
+                    'jam_selesai' => $jamSelesai->format('H:i:s')
                 ]);
 
-                // Perbarui jadwal secara langsung
-                DB::table('jadwal')
-                    ->where('id_jadwal', $lama->id_jadwal)
-                    ->where('id_tentor', $idTentor)
-                    ->update([
-                        'tanggal' => $data['tanggal'],
-                        'jam_mulai' => $jamMulai->format('H:i:s'),
-                        'jam_selesai' => $jamSelesai->format('H:i:s')
-                    ]);
-            });
+            // Simpan seluruh perubahan jika berhasil
+            DB::commit();
 
             return response()->json([
                 'message' => 'Jadwal berhasil diubah.'
             ]);
 
         } catch (QueryException $e) {
+            // Batalkan seluruh perubahan jika query gagal
+            DB::rollBack();
+
             $pesan = strtolower($e->getMessage());
 
             if (
@@ -276,6 +278,12 @@ class JadwalController extends Controller
             return response()->json([
                 'message' => 'Terjadi kesalahan saat mengubah jadwal.'
             ], 500);
+
+        } catch (\Throwable $e) {
+            // Batalkan transaksi jika terjadi kesalahan lainnya
+            DB::rollBack();
+
+            throw $e;
         }
     }
 }

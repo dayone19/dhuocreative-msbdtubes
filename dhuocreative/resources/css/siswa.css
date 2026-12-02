@@ -232,7 +232,7 @@ body {
     gap: 6px;
     border-radius: 12px;
     font-weight: 500;
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .sd-badge-online {

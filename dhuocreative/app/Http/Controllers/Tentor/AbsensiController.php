@@ -82,7 +82,7 @@ class AbsensiController extends Controller
             'kursus'        => $kelas->kursus,
             'mode'          => $kelas->mode,
             'mulai_kontrak' => $mulai ?: $rows->first()->tanggal ?? null,
-            'akhir_kontrak' => $rows->last()->tanggal ?? null, 
+            'akhir_kontrak' => $rows->last()->tanggal ?? null,
         ];
 
         $total = $daftarPertemuan->count();
@@ -97,38 +97,64 @@ class AbsensiController extends Controller
         $data = $request->validate([
             'status' => ['required', 'in:hadir,sakit,izin,alpa'],
         ]);
+
         $statusDb = $data['status'] === 'alpa' ? 'alpha' : $data['status'];
 
         $row = DB::table('jadwal')
             ->join('kelas', 'jadwal.id_kelas', '=', 'kelas.id_kelas')
             ->where('jadwal.id_jadwal', $jadwal)
-            ->where('jadwal.id_tentor', auth()->id())   
-            ->select('jadwal.id_jadwal', 'jadwal.tanggal', DB::raw('jadwal.status::text as status'), 'kelas.id_siswa')
+            ->where('jadwal.id_tentor', auth()->id())
+            ->select(
+                'jadwal.id_jadwal',
+                'jadwal.tanggal',
+                DB::raw('jadwal.status::text as status'),
+                'kelas.id_siswa'
+            )
             ->first();
 
         abort_if(!$row, 404);
 
         if ($row->status === 'dibatalkan') {
-            return response()->json(['message' => 'Jadwal ini dibatalkan, absensi tidak bisa diisi.'], 422);
-        }
-        if ($row->tanggal > today()->toDateString()) {
-            return response()->json(['message' => 'Pertemuan ini belum berlangsung.'], 422);
+            return response()->json([
+                'message' => 'Jadwal ini dibatalkan, absensi tidak bisa diisi.'
+            ], 422);
         }
 
-        DB::transaction(function () use ($row, $statusDb) {
+        if ($row->tanggal > today()->toDateString()) {
+            return response()->json([
+                'message' => 'Pertemuan ini belum berlangsung.'
+            ], 422);
+        }
+
+        try {
+
+            // Memulai transaksi database
+            DB::beginTransaction();
+
             DB::statement('LOCK TABLE absensi_siswa IN SHARE ROW EXCLUSIVE MODE');
 
+            DB::statement('LOCK TABLE absensi_tentor IN SHARE ROW EXCLUSIVE MODE');
+
+            // Memeriksa apakah absensi siswa sudah ada
             $sudahAda = DB::table('absensi_siswa')
                 ->where('id_jadwal', $row->id_jadwal)
                 ->where('id_siswa', $row->id_siswa)
                 ->exists();
 
             if ($sudahAda) {
+
+                // Memperbarui absensi siswa jika sudah ada
                 DB::table('absensi_siswa')
                     ->where('id_jadwal', $row->id_jadwal)
                     ->where('id_siswa', $row->id_siswa)
-                    ->update(['status' => $statusDb, 'waktu_absen' => now()]);
+                    ->update([
+                        'status' => $statusDb,
+                        'waktu_absen' => now()
+                    ]);
+
             } else {
+
+                // Menambahkan absensi siswa jika belum ada
                 DB::table('absensi_siswa')->insert([
                     'id_absensi'  => ((int) DB::table('absensi_siswa')->max('id_absensi')) + 1,
                     'id_jadwal'   => $row->id_jadwal,
@@ -137,10 +163,44 @@ class AbsensiController extends Controller
                     'status'      => $statusDb,
                 ]);
             }
-        });
+
+            // Memeriksa apakah absensi tentor sudah ada
+            $absensiTentor = DB::table('absensi_tentor')
+                ->where('id_jadwal', $row->id_jadwal)
+                ->exists();
+
+            if ($absensiTentor) {
+
+                // Memperbarui absensi tentor jika sudah ada
+                DB::table('absensi_tentor')
+                    ->where('id_jadwal', $row->id_jadwal)
+                    ->update([
+                        'status' => 'hadir',
+                        'waktu_absen' => now()
+                    ]);
+
+            } else {
+
+                // Mencatat absensi tentor secara otomatis melalui prosedur
+                DB::statement(
+                    'CALL catat_absensi_tentor(?, ?::public.status_absensi)',
+                    [$row->id_jadwal, 'hadir']
+                );
+            }
+
+            // Menyimpan seluruh perubahan jika berhasil
+            DB::commit();
+
+        } catch (\Throwable $e) {
+
+            // Membatalkan seluruh perubahan jika terjadi kesalahan
+            DB::rollBack();
+
+            throw $e;
+        }
 
         return response()->json([
-            'message' => 'Status kehadiran disimpan.',
+            'message' => 'Status kehadiran siswa dan tentor berhasil disimpan.',
             'status'  => $data['status'],
         ]);
     }
