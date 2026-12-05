@@ -1,5 +1,5 @@
 {{-- Manajemen Jadwal Operator - Dhuo Creative --}}
-@extends('layouts.Operator')
+@extends('layouts.operator')
 
 @section('title', 'Manajemen Jadwal')
 

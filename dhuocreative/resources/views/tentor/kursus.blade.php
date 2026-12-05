@@ -1,4 +1,4 @@
-@extends('layouts.Tentor')
+@extends('layouts.tentor')
 
 @section('title', 'Kelas Saya')
 

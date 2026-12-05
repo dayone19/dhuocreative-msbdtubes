@@ -1,5 +1,5 @@
 {{-- Detail Absensi Siswa Operator - Dhuo Creative --}}
-@extends('layouts.Operator')
+@extends('layouts.operator')
 
 @section('title', 'Detail Absensi Siswa')
 

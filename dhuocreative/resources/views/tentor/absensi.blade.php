@@ -1,4 +1,4 @@
-@extends('layouts.Tentor')
+@extends('layouts.tentor')
 
 @section('title', 'Absensi Siswa')
 
@@ -152,7 +152,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const modal = document.getElementById('taStatusModal');
     const message = document.getElementById('pesanAbsensi');
     const total = Number(document.querySelector('.ta-summary-grid').dataset.total) || 0;
-    const csrf = document.querySelector('meta[name="csrf-token"]').content; // pastikan ada di layouts.Tentor
+    const csrf = document.querySelector('meta[name="csrf-token"]').content; // pastikan ada di layouts.tentor
     const urlTemplate = "{{ route('tentor.absensi.status', ['jadwal' => '__ID__']) }}";
     let activeRow = null;
 

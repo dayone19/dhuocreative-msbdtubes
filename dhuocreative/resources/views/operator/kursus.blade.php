@@ -1,5 +1,5 @@
 {{-- Manajemen Kursus & Kelas Operator - Dhuo Creative --}}
-@extends('layouts.Operator')
+@extends('layouts.operator')
 @section('title', 'Manajemen Kursus')
 @section('content')
 <div class="o-page">

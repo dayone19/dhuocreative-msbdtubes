@@ -1,6 +1,6 @@
 
 {{-- Manajemen Siswa Operator - Dhuo Creative --}}
-@extends('layouts.Operator')
+@extends('layouts.operator')
 @section('title', 'Daftar Siswa')
 @section('content')
 

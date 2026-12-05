@@ -1,4 +1,4 @@
-@extends('layouts.Operator')
+@extends('layouts.operator')
 
 @section('title', 'Daftar Tugas Siswa')
 

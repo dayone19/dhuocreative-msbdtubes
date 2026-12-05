@@ -1,4 +1,4 @@
-@extends('layouts.Admin')
+@extends('layouts.admin')
 
 @section('title', 'Pengumuman')
 

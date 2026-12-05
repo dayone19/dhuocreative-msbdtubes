@@ -7,19 +7,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
-/**
- * Logika sertifikat yang dipakai bersama oleh controller Operator dan Siswa.
- * Memakai tabel `sertifikat` yang sudah ada (+ kolom id_pengumpulan).
- */
 class SertifikatService
 {
-    /** Nilai projek minimal supaya masuk daftar "Menunggu diterbitkan". */
     public const NILAI_MINIMAL = 85;
 
-    /**
-     * Projek (tugas bertipe 'projek') yang nilainya >= batas lulus
-     * dan BELUM punya sertifikat.
-     */
     public function kandidat()
     {
         return DB::table('nilai as n')
@@ -50,7 +41,6 @@ class SertifikatService
             );
     }
 
-    /** Semua sertifikat yang sudah terbit (termasuk yang dulu diupload manual). */
     public function daftar()
     {
         return DB::table('sertifikat as s')
@@ -68,7 +58,6 @@ class SertifikatService
             );
     }
 
-    /** Ambil satu sertifikat. Kalau $idSiswa diisi, hanya milik siswa itu. */
     public function ambil($idSertifikat, ?int $idSiswa = null)
     {
         $q = $this->daftar()->where('s.id_sertifikat', $idSertifikat);
@@ -83,7 +72,6 @@ class SertifikatService
         return $d;
     }
 
-    /** Nomor tidak disimpan di database, dihitung dari id + tahun terbit. Contoh: DHC-2026-0004 */
     public function nomor($row): string
     {
         return sprintf(
@@ -93,10 +81,6 @@ class SertifikatService
         );
     }
 
-    /**
-     * Terbitkan sertifikat: buat PDF, simpan ke storage, lalu catat di tabel sertifikat.
-     * Mengembalikan jumlah yang berhasil.
-     */
     public function terbitkan(array $idPengumpulanList): int
     {
         $jumlah   = 0;
@@ -150,7 +134,6 @@ class SertifikatService
         return $jumlah;
     }
 
-    /** Cabut = hapus baris + file. Projeknya otomatis muncul lagi di "menunggu diterbitkan". */
     public function hapus($idSertifikat): void
     {
         $row = DB::table('sertifikat')->where('id_sertifikat', $idSertifikat)->first();
@@ -160,7 +143,6 @@ class SertifikatService
         Storage::disk('public')->delete('sertifikat/' . basename($row->file_sertifikat));
     }
 
-    /** Kirim file sertifikat ke browser. $unduh = true -> download. */
     public function berkas($row, bool $unduh = false)
     {
         $namaFile = basename($row->file_sertifikat);
@@ -175,7 +157,6 @@ class SertifikatService
             : Storage::disk('public')->response($path, $namaTampil);
     }
 
-    /** Contoh: 12 Maret 2026 */
     public function tanggalTeks($tanggal): string
     {
         return Carbon::parse($tanggal)->locale('id')->translatedFormat('d F Y');

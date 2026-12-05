@@ -1,4 +1,4 @@
-@extends('layouts.Admin')
+@extends('layouts.admin')
 @section('title', 'Sertifikat Siswa')
 @section('content')
 <div class="ts-page">

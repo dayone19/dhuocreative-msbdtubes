@@ -1,4 +1,4 @@
-@extends('layouts.Tentor')
+@extends('layouts.tentor')
 @section('title', 'Sertifikat Siswa')
 @section('content')
 <div class="ts-page">

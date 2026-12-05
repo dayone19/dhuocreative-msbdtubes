@@ -1,4 +1,3 @@
-
 @extends('layouts.siswa')
 
 @section('title', 'Pengumuman')

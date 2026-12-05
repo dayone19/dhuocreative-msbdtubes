@@ -1,5 +1,5 @@
 {{-- Dashboard Operator - Dhuo Creative --}}
-@extends('layouts.Operator')
+@extends('layouts.operator')
 
 @section('title', 'Dashboard Operator')
 

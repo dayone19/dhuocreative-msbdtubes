@@ -1,5 +1,5 @@
 
-@extends('layouts.Admin')
+@extends('layouts.admin')
 
 @section('title', 'Daftar Tugas Siswa')
 

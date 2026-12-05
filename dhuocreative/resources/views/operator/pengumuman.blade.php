@@ -1,5 +1,5 @@
 {{-- Manajemen Pengumuman Operator - Dhuo Creative --}}
-@extends('layouts.Operator')
+@extends('layouts.operator')
 @section('title', 'Pengumuman')
 
 @php
