@@ -209,11 +209,6 @@ Route::middleware(['auth', 'db.role', 'prevent.back'])->prefix('admin')->name('a
     Route::delete('/pengumuman/{id}', [AdminPengumumanController::class, 'destroy'])->name('pengumuman.destroy');
 });
 
-
-
-// ---------- 1) PREVIEW UNTUK FRONTEND (tanpa database, tanpa library PDF) ----------
-// Buka: http://localhost:8000/dev/sertifikat
-// Coba teks panjang: /dev/sertifikat?nama=Muhammad Abdurrahman Al-Fatih Nasution&kursus=Pemrograman Web Lanjutan
 if (app()->environment('local')) {
     Route::get('/dev/sertifikat', function (Request $r) {
         return view('sertifikat.template', [
@@ -226,18 +221,14 @@ if (app()->environment('local')) {
     });
 }
 
-// ---------- 2) OPERATOR ----------
-// TODO: pakai middleware role operator milikmu
 Route::middleware(['auth'])->prefix('operator')->name('operator.')->group(function () {
-    Route::get('/sertifikat',                        [OperatorSertifikatController::class, 'index'])->name('sertifikat');
+    // Route::get('/sertifikat',                        [OperatorSertifikatController::class, 'index'])->name('sertifikat');
     Route::post('/sertifikat/terbitkan',             [OperatorSertifikatController::class, 'terbitkan'])->name('sertifikat.terbitkan');
     Route::post('/sertifikat/{sertifikat}/cabut',    [OperatorSertifikatController::class, 'cabut'])->name('sertifikat.cabut');
-    Route::get('/sertifikat/{sertifikat}/file',      [OperatorSertifikatController::class, 'file'])->name('sertifikat.file');
+    // Route::get('/sertifikat/{sertifikat}/file',      [OperatorSertifikatController::class, 'file'])->name('sertifikat.file');
 });
 
-// ---------- 3) SISWA ----------
-// TODO: pakai middleware role siswa milikmu
-Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () {
-    Route::get('/sertifikat',                        [SiswaSertifikatController::class, 'index'])->name('sertifikat');
-    Route::get('/sertifikat/{sertifikat}/file',      [SiswaSertifikatController::class, 'file'])->name('sertifikat.file');
-});
+// Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () {
+//     Route::get('/sertifikat',                        [SiswaSertifikatController::class, 'index'])->name('sertifikat');
+//     Route::get('/sertifikat/{sertifikat}/file',      [SiswaSertifikatController::class, 'file'])->name('sertifikat.file');
+// });
