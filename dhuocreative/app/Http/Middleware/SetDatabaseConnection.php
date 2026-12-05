@@ -30,17 +30,7 @@ class SetDatabaseConnection
         DB::setDefaultConnection($connection);
 
         try {
-            return DB::connection($connection)->transaction(
-                function () use ($request, $next, $user, $connection) {
-
-                    DB::connection($connection)->select(
-                        "SELECT set_config('app.user_id', ?, true)",
-                        [(string) $user->id_user]
-                    );
-
-                    return $next($request);
-                }
-            );
+            return $next($request);
         } finally {
             DB::setDefaultConnection(config('database.default'));
         }
