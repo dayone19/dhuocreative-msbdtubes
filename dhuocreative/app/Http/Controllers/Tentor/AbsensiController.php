@@ -94,6 +94,12 @@ class AbsensiController extends Controller
 
     public function updateStatus(Request $request, $jadwal)
     {
+        
+        \Log::info('UPDATE STATUS ABSENSI TERPANGGIL', [
+            'jadwal' => $jadwal,
+            'tentor' => auth()->id(),
+        ]);
+        
         $data = $request->validate([
             'status' => ['required', 'in:hadir,sakit,izin,alpa'],
         ]);
@@ -195,6 +201,14 @@ class AbsensiController extends Controller
 
             // Membatalkan seluruh perubahan jika terjadi kesalahan
             DB::rollBack();
+
+
+            \Log::error('ERROR ABSENSI TENTOR', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'jadwal' => $jadwal,
+            ]);
 
             throw $e;
         }
