@@ -162,7 +162,7 @@ class DashboardController extends Controller
             ? 'conic-gradient(' . implode(', ', $donutGradient) . ')'
             : '#e4e8e4';    
 
-        return view('Admin.dashboard', compact(
+        return view('admin.dashboard', compact(
             'totalSiswa',
             'totalTentor',
             'totalOperator',

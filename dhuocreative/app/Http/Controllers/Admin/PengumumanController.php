@@ -25,7 +25,7 @@ class PengumumanController extends Controller
             ->orderByDesc('p.id_pengumuman')
             ->get();
 
-        return view('Admin.pengumuman', compact('daftarPengumuman'));
+        return view('admin.pengumuman', compact('daftarPengumuman'));
     }
 
     public function store(Request $request)
