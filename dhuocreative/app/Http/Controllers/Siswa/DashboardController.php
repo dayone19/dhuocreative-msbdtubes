@@ -98,7 +98,7 @@ class DashboardController extends Controller
 
         $kursusUtama = $kursusAktif->first();
 
-        return view('Siswa.dashboard', compact(
+        return view('siswa.dashboard', compact(
             'namaSiswa',
             'jadwalHariIni',
             'kursusAktif',
