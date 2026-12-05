@@ -923,3 +923,161 @@
     background: #286c65;
     border-radius: 10px;
 }
+
+.ts-issue-modal {
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+    scrollbar-color: var(--orange) transparent;
+}
+
+.ts-issue-header {
+    align-items: flex-start;
+}
+
+.ts-issue-heading h2 {
+    margin: 0;
+}
+
+.ts-issue-subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #5f7f7b;
+}
+
+.ts-issue-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+}
+
+/* Search & pilih semua transparan */
+.ts-issue-toolbar {
+    background: transparent;
+    border: 0;
+    padding: 0 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ts-issue-search {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #d9e6e3;
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: transparent;
+}
+
+.ts-issue-search:focus {
+    outline: none;
+    border-color: #1c7c70;
+}
+
+.ts-issue-select-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ts-issue-select-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    cursor: pointer;
+}
+
+.ts-issue-list {
+    background: transparent;
+    border: 0;
+    padding: 4px 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    scrollbar-color: var(--orange) transparent;
+}
+
+.ts-candidate-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 15px 12px;
+    border: 1px solid #dce9e6;
+    border-radius: 10px;
+    background: #f7fbfa;
+    cursor: pointer;
+}
+
+.ts-candidate-card:hover {
+    background: #edf6f4;
+    border-color: #b7d5cf;
+}
+
+.ts-candidate-card.is-selected {
+    background: #e3f3f0;
+    border-color: #1c7c70;
+}
+
+.ts-candidate-card input[type="checkbox"] {
+    margin-top: 3px;
+}
+
+.ts-candidate-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+
+.ts-candidate-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ts-candidate-name {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    color: #14524b;
+    font-weight: 600;
+    font-size: 13.5px;
+}
+
+.ts-candidate-score {
+    font-size: 12px;
+    font-weight: 600;
+    color: #14524b;
+}
+
+.ts-candidate-meta {
+    font-size: 12px;
+    color: #5f7f7b;
+}
+
+.ts-issue-empty {
+    padding: 18px 8px;
+    text-align: center;
+    color: #5f7f7b;
+    margin: 0;
+}
+
+/* Tombol Batal & Terbitkan transparan */
+.ts-issue-footer {
+    background: transparent;
+    border: 0;
+    padding: 12px 0 0;
+    margin-top: 6px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}

@@ -3,68 +3,77 @@
 namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
-use Carbon\Carbon;
+use App\Services\SertifikatService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class SertifikatController extends Controller
 {
+    public function __construct(private SertifikatService $sertifikat)
+    {
+    }
+
     public function index()
     {
         $idSiswa = auth()->id();
 
-        $sertifikat = DB::table('sertifikat')
-            ->join('users as tentor', 'sertifikat.id_tentor', '=', 'tentor.id_user')
-            ->where('sertifikat.id_siswa', $idSiswa)
-            ->orderByDesc('sertifikat.tanggal_upload')
-            ->select(
-                'sertifikat.id_sertifikat',
-                'sertifikat.nama_projek',
-                'sertifikat.tanggal_pengumpulan',
-                'sertifikat.file_sertifikat',
-                'tentor.nama as nama_tentor'
-            )
-            ->get()
-            ->map(function ($s) {
-                $tanggal = Carbon::parse($s->tanggal_pengumpulan);
-                $ext     = strtolower(pathinfo($s->file_sertifikat, PATHINFO_EXTENSION));
+        $daftar = $this->sertifikat->daftar()
+            ->where('s.id_siswa', $idSiswa)
+            ->orderByDesc('s.tanggal_upload')
+            ->get();
 
-                $s->tanggal_teks = $tanggal->locale('id')->translatedFormat('j F Y');
-                $s->nomor        = 'DHC-' . $tanggal->year . '-' . str_pad($s->id_sertifikat, 4, '0', STR_PAD_LEFT);
-                $s->adalah_gambar = in_array($ext, ['jpg', 'jpeg', 'png']);   
-                $s->label_unduh  = $ext === 'pdf' ? 'Unduh PDF' : 'Unduh Gambar';
-                $s->url          = route('siswa.sertifikat.file', ['sertifikat' => $s->id_sertifikat]);
-                $s->url_unduh    = route('siswa.sertifikat.file', ['sertifikat' => $s->id_sertifikat, 'unduh' => 1]);
-                return $s;
-            });
+        // Angka ringkasan (silakan ubah definisinya kalau kurang pas):
+        // - Sertifikat Diperoleh : jumlah sertifikat milik siswa
+        // - Kursus Selesai       : projek yang nilainya >= batas lulus
+        // - Dalam Proses         : projek yang sudah dikumpulkan tapi belum lulus / belum dinilai
+        $jumlahSertifikat = $daftar->count();
 
-        $jumlahSertifikat = $sertifikat->count();
-        $kursusSelesai = DB::table('kelas')->where('id_siswa', $idSiswa)->where('status', 'selesai')->count();
-        $dalamProses   = DB::table('kelas')->where('id_siswa', $idSiswa)->where('status', 'aktif')->count();
+        $kursusSelesai = DB::table('nilai as n')
+            ->join('pengumpulan_tugas as p', 'p.id_pengumpulan', '=', 'n.id_pengumpulan')
+            ->join('tugas as t', 't.id_tugas', '=', 'p.id_tugas')
+            ->where('t.tipe', 'projek')
+            ->where('p.id_siswa', $idSiswa)
+            ->where('n.nilai', '>=', SertifikatService::NILAI_MINIMAL)
+            ->distinct()
+            ->count('p.id_pengumpulan');
 
-        return view('siswa.sertifikat', compact('sertifikat', 'jumlahSertifikat', 'kursusSelesai', 'dalamProses'));
+        $totalProjek = DB::table('pengumpulan_tugas as p')
+            ->join('tugas as t', 't.id_tugas', '=', 'p.id_tugas')
+            ->where('t.tipe', 'projek')
+            ->where('p.id_siswa', $idSiswa)
+            ->count();
+
+        $dalamProses = max($totalProjek - $kursusSelesai, 0);
+
+        // Bentuk data mengikuti variabel yang dipakai blade siswa
+        $sertifikat = $daftar->map(function ($r) {
+            $ext = strtolower(pathinfo($r->file_sertifikat, PATHINFO_EXTENSION));
+
+            return (object) [
+                'nama_projek'   => $r->nama_projek,
+                'nama_tentor'   => $r->nama_tentor ?? 'Tentor',
+                'tanggal_teks'  => $this->sertifikat->tanggalTeks($r->tanggal_pengumpulan),
+                'nomor'         => $this->sertifikat->nomor($r),
+                'adalah_gambar' => in_array($ext, ['jpg', 'jpeg', 'png'], true),
+                'url'           => route('siswa.sertifikat.file', ['sertifikat' => $r->id_sertifikat]),
+                'url_unduh'     => route('siswa.sertifikat.file', ['sertifikat' => $r->id_sertifikat, 'download' => 1]),
+                'label_unduh'   => 'Unduh Sertifikat',
+            ];
+        })->values();
+
+        return view('siswa.sertifikat', compact(
+            'sertifikat',
+            'jumlahSertifikat',
+            'kursusSelesai',
+            'dalamProses'
+        ));
     }
 
-    public function file(\Illuminate\Http\Request $request, $idSertifikat)
+    /** Hanya sertifikat milik siswa yang sedang login yang bisa dibuka. */
+    public function file(Request $request, $idSertifikat)
     {
-        $sertifikat = DB::table('sertifikat')
-            ->where('id_sertifikat', $idSertifikat)
-            ->where('id_siswa', auth()->id())
-            ->first();
+        $d = $this->sertifikat->ambil($idSertifikat, auth()->id());
 
-        abort_if(!$sertifikat, 404);
-
-        $path = str_contains($sertifikat->file_sertifikat, '/')
-            ? $sertifikat->file_sertifikat
-            : "sertifikat/{$sertifikat->file_sertifikat}";
-
-        abort_if(str_contains($path, '..'), 404);                         
-        abort_unless(Storage::disk('public')->exists($path), 404);
-
-        $nama = preg_replace('/^\d+_/', '', basename($path));              
-
-        return $request->boolean('unduh')
-            ? Storage::disk('public')->download($path, $nama)
-            : Storage::disk('public')->response($path, $nama);
+        return $this->sertifikat->berkas($d, $request->has('download'));
     }
 }

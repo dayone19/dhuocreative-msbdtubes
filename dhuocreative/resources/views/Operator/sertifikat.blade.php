@@ -8,15 +8,15 @@
         <div>
             <h1 class="ts-title">Sertifikat Siswa</h1>
         </div>
-        <button type="button" class="ts-btn ts-btn-primary" id="tsOpenUpload">
-            <span class="ts-plus">+</span> Upload Sertifikat
+        <button type="button" class="ts-btn ts-btn-primary" id="tsOpenIssue">
+            <span class="ts-plus">+</span> Terbitkan Sertifikat
         </button>
     </div>
 
-    @if (session('sukses'))
+    @if (session('success') || session('sukses'))
         <p class="ts-flash ts-flash-sukses" role="status"
             style="padding:12px 16px;border-radius:12px;margin:0 0 16px;background:#e6f4f1;color:#14524b">
-            {{ session('sukses') }}
+            {{ session('success') ?? session('sukses') }}
         </p>
     @endif
     @if ($errors->any())
@@ -30,10 +30,10 @@
 
     <div class="ts-toolbar">
         <label class="ts-search" for="tsSearch">
-            <input id="tsSearch" type="search" placeholder="Cari nama siswa atau ujian..." aria-label="Cari sertifikat">
+            <input id="tsSearch" type="search" placeholder="Cari nama siswa atau projek..." aria-label="Cari sertifikat">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"></circle><path d="m16.2 16.2 5 5"></path></svg>
         </label>
-        <select class="ts-filter" id="tsYearFilter" aria-label="Filter tahun ujian">
+        <select class="ts-filter" id="tsYearFilter" aria-label="Filter tahun">
             <option value="">Semua tahun</option>
         </select>
     </div>
@@ -45,71 +45,70 @@
                     <th>Nama Siswa</th>
                     <th>Nama Projek</th>
                     <th>Tanggal Pengumpulan</th>
-                    <th>Tanggal Upload</th>
+                    <th>Tanggal Terbit</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
             <tbody></tbody>
         </table>
-    </div>    
+    </div>
     <p class="ts-empty-message" id="tsEmptyMessage" hidden>Sertifikat tidak ditemukan.</p>
 </div>
 
 <nav class="tj-pagination" id="paginasiSertifikat" aria-label="Halaman daftar sertifikat" hidden></nav>
 
-{{-- Modal Upload --}}
-<div class="ts-overlay" id="tsUploadModal" hidden>
-    <section class="ts-modal" role="dialog" aria-modal="true" aria-labelledby="tsUploadTitle">
-        <div class="ts-modal-header">
+{{-- Modal Terbitkan: pilih siswa lalu terbitkan --}}
+<div class="ts-overlay" id="tsIssueModal" hidden>
+    <section class="ts-modal ts-issue-modal" role="dialog" aria-modal="true" aria-labelledby="tsIssueTitle">
+        <div class="ts-modal-header ts-issue-header">
             <button type="button" class="t-modal-close" data-ts-close aria-label="Tutup">
-                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" fill="currentColor" class="bi bi-caret-left-fill" viewBox="0 0 16 16">
-                <path d="m3.86 8.753 5.482 4.796c.646.566 1.658.106 1.658-.753V3.204a1 1 0 0 0-1.659-.753l-5.48 4.796a1 1 0 0 0 0 1.506z"/>
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" class="bi bi-caret-left-fill" viewBox="0 0 16 16">
+                    <path d="m3.86 8.753 5.482 4.796c.646.566 1.658.106 1.658-.753V3.204a1 1 0 0 0-1.659-.753l-5.48 4.796a1 1 0 0 0 0 1.506z"/>
                 </svg>
             </button>
-            <h2 id="tsUploadTitle">Upload Sertifikat</h2>
+            <div class="ts-issue-heading">
+                <h2 id="tsIssueTitle">Terbitkan Sertifikat</h2>
+                <p class="ts-issue-subtitle">
+                    Hanya siswa dengan nilai projek <strong>&ge; {{ $nilaiMinimal }}</strong> yang belum punya sertifikat.
+                </p>
+            </div>
         </div>
-        <form id="tsUploadForm" method="POST" action="{{ route('operator.sertifikat.simpan') }}" enctype="multipart/form-data">
+
+        <form id="tsIssueForm" class="ts-issue-form" method="POST" action="{{ route('operator.sertifikat.terbitkan') }}">
             @csrf
-            <div class="ts-field">
-                <label for="tsStudent">Nama Siswa</label>
-                <select class="ts-nameUp" id="tsStudent" name="id_siswa" required>
-                    <option value="">Pilih siswa</option>
-                    @forelse ($siswa as $s)
-                        <option value="{{ $s->id_user }}">{{ $s->nama }}</option>
-                    @empty
-                        <option value="" disabled>Belum ada siswa yang mengumpulkan tugas besar</option>
-                    @endforelse
-                </select>
-                <small style="display:block;margin-top:6px;color:#5f7f7b;font-size:12px">
-                    Hanya siswa yang sudah mengumpulkan <strong>tugas besar (projek)</strong> yang bisa dipilih.
-                </small>
+
+            @if ($menunggu->isNotEmpty())
+                <div class="ts-issue-toolbar">
+                    <input
+                        type="text"
+                        id="tsIssueSearch"
+                        class="ts-issue-search"
+                        placeholder="Cari nama siswa, kursus, atau projek..."
+                        aria-label="Cari kandidat penerima sertifikat"
+                        autocomplete="off"
+                    >
+
+                    <div class="ts-issue-select-bar">
+                        <label class="ts-issue-select-all" for="tsIssueAll">
+                            <input type="checkbox" id="tsIssueAll">
+                            <span>Pilih semua (<span id="tsIssueCount">0</span> dipilih)</span>
+                        </label>
+                    </div>
+                </div>
+            @endif
+
+            <div class="ts-issue-list" id="tsIssueList" role="group" aria-label="Daftar siswa siap terbit"></div>
+
+            <div class="ts-issue-footer">
+                <button class="ts-btn ts-btn-primary" type="submit" id="tsIssueSubmit" disabled>
+                    Terbitkan Sertifikat
+                </button>
             </div>
-            <div class="ts-field">
-                <label for="tsExam">Nama Project</label>
-                <input id="tsExam" name="nama_ujian" type="text" maxlength="150" required placeholder="Contoh: Ujian Web Master">
-            </div>
-            <div class="ts-field">
-                <label for="tsExamDate">Tanggal Pengumpulan</label>
-                <input id="tsExamDate" name="tanggal_ujian" type="date" required>
-            </div>
-            <div class="ts-field">
-                <label for="tsFile">File Sertifikat</label>
-                <label class="ts-dropzone">
-                    <span class="ts-file-instruction">
-                        <input id="tsFile" name="file_sertifikat" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
-                        <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="#5f7f7b">
-                            <path d="M260-160q-91 0-155.5-63T40-377q0-78 47-139t123-78q25-92 100-149t170-57q117 0 198.5 81.5T760-520q69 8 114.5 59.5T920-340q0 75-52.5 127.5T740-160H520q-33 0-56.5-23.5T440-240v-206l-64 62-56-56 160-160 160 160-56 56-64-62v206h220q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-80q0-83-58.5-141.5T480-720q-83 0-141.5 58.5T280-520h-20q-58 0-99 41t-41 99q0 58 41 99t99 41h100v80H260Zm220-280Z"/>
-                        </svg>
-                        <small class="ts-selected-file" id="tsFileName">Belum ada file dipilih</small>
-                    </span>
-                </label>
-                <small>Format yang didukung: PDF, JPG, JPEG, atau PNG.</small>
-            </div>
-            <button class="ts-btn ts-btn-primary ts-btn-full" type="submit">Upload Sertifikat</button>
         </form>
     </section>
 </div>
 
+{{-- Modal Detail --}}
 <div class="ts-overlay" id="tsDetailModal" hidden>
     <section class="ts-modal ts-detail-modal" role="dialog" aria-modal="true" aria-labelledby="tsDetailTitle">
         <div class="ts-modal-header">
@@ -131,11 +130,15 @@
                 <dd id="tsDetailExam">-</dd>
             </div>
             <div>
+                <dt>Nomor Sertifikat</dt>
+                <dd id="tsDetailNumber">-</dd>
+            </div>
+            <div>
                 <dt>Tanggal Pengumpulan</dt>
                 <dd id="tsDetailExamDate">-</dd>
             </div>
             <div>
-                <dt>Tanggal Upload</dt>
+                <dt>Tanggal Terbit</dt>
                 <dd id="tsDetailUploadDate">-</dd>
             </div>
         </dl>
@@ -147,60 +150,13 @@
             </div>
         </div>
 
-        <div class="ts-detail-actions">
-            <button type="button" class="ts-btn ts-btn-primary ts-btn-full" id="tsEditButton">Edit Sertifikat</button>
-        </div>
-
         <a class="ts-btn ts-btn-primary ts-btn-full" id="tsDetailFile" href="#" download hidden>
             Download Sertifikat
         </a>
-    </section>
-</div>
 
-<div class="ts-overlay" id="tsEditModal" hidden>
-    <section class="ts-modal" role="dialog" aria-modal="true" aria-labelledby="tsEditTitle">
-        <div class="ts-modal-header">
-            <button type="button" class="t-modal-close" data-ts-close aria-label="Tutup">
-                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" fill="currentColor" class="bi bi-caret-left-fill" viewBox="0 0 16 16">
-                <path d="m3.86 8.753 5.482 4.796c.646.566 1.658.106 1.658-.753V3.204a1 1 0 0 0-1.659-.753l-5.48 4.796a1 1 0 0 0 0 1.506z"/>
-                </svg>
-            </button>
-            <h2 id="tsEditTitle">Edit Sertifikat</h2>
-        </div>
-        <form id="tsEditForm" method="POST" action="#" enctype="multipart/form-data">
+        <form id="tsRevokeForm" method="POST" action="#" style="margin-top:10px">
             @csrf
-            @method('PUT')
-            <div class="ts-field">
-                <label for="tsEditStudent">Nama Siswa</label>
-                <select class="ts-nameUp" id="tsEditStudent" name="id_siswa" required disabled>
-                    <option value="">Pilih siswa</option>
-                     @foreach ($siswa as $s)
-                        <option value="{{ $s->id_user }}">{{ $s->nama }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="ts-field">
-                <label for="tsEditExam">Nama Project</label>
-                <input id="tsEditExam" name="nama_ujian" type="text" maxlength="150" required placeholder="Contoh: Ujian Web Master">
-            </div>
-            <div class="ts-field">
-                <label for="tsEditDate">Tanggal Pengumpulan</label>
-                <input id="tsEditDate" name="tanggal_ujian" type="date" required>
-            </div>
-            <div class="ts-field">
-                <label for="tsEditFile">File Sertifikat (Opsional)</label>
-                <label class="ts-dropzone">
-                    <span class="ts-file-instruction">
-                        <input id="tsEditFile" name="file_sertifikat" type="file" accept=".pdf,.jpg,.jpeg,.png">
-                        <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="#5f7f7b">
-                            <path d="M260-160q-91 0-155.5-63T40-377q0-78 47-139t123-78q25-92 100-149t170-57q117 0 198.5 81.5T760-520q69 8 114.5 59.5T920-340q0 75-52.5 127.5T740-160H520q-33 0-56.5-23.5T440-240v-206l-64 62-56-56 160-160 160 160-56 56-64-62v206h220q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-80q0-83-58.5-141.5T480-720q-83 0-141.5 58.5T280-520h-20q-58 0-99 41t-41 99q0 58 41 99t99 41h100v80H260Zm220-280Z"/>
-                        </svg>
-                        <small class="ts-selected-file" id="tsEditFileName">Pilih file baru jika ingin mengganti</small>
-                    </span>
-                </label>
-                <small>Format yang didukung: PDF, JPG, JPEG, atau PNG.</small>
-            </div>
-            <button class="ts-btn ts-btn-primary ts-btn-full" type="submit">Simpan Perubahan</button>
+            <button type="submit" class="ts-btn ts-btn-full">Cabut Sertifikat</button>
         </form>
     </section>
 </div>
@@ -219,7 +175,7 @@ function renderPaginasi(navId, total, halaman, pindah) {
     // Sembunyikan pagination (termasuk teks "Menampilkan …") kalau cuma 1 halaman
     if (jumlah <= 1) { nav.hidden = true; return; }
     nav.hidden = false;
- 
+
     const btn = (label, tujuan, { aktif = false, mati = false, aria } = {}) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -231,11 +187,11 @@ function renderPaginasi(navId, total, halaman, pindah) {
         b.addEventListener('click', () => pindah(tujuan));
         return b;
     };
- 
+
     const grup = document.createElement('div');
     grup.className = 'tj-pg-list';
     grup.appendChild(btn('‹', halaman - 1, { mati: halaman === 1, aria: 'Halaman sebelumnya' }));
- 
+
     let terakhir = 0;
     for (let i = 1; i <= jumlah; i++) {
         if (i === 1 || i === jumlah || Math.abs(i - halaman) <= 1) {
@@ -249,30 +205,27 @@ function renderPaginasi(navId, total, halaman, pindah) {
             terakhir = i;
         }
     }
- 
+
     grup.appendChild(btn('›', halaman + 1, { mati: halaman === jumlah, aria: 'Halaman berikutnya' }));
     nav.appendChild(grup);
 }
 
 (() => {
     const byId = (id) => document.getElementById(id);
- 
+
     const search = byId('tsSearch');
     const yearFilter = byId('tsYearFilter');
     const table = byId('tsTable');
     const tbody = table.querySelector('tbody');
     const emptyMessage = byId('tsEmptyMessage');
-    const uploadModal = byId('tsUploadModal');
+    const issueModal = byId('tsIssueModal');
     const detailModal = byId('tsDetailModal');
-    const editModal = byId('tsEditModal');
-    const form = byId('tsUploadForm');
-    const editForm = byId('tsEditForm');
-    const overlays = [uploadModal, detailModal, editModal];
- 
-    const updateUrlTemplate = "{{ route('operator.sertifikat.update', ['sertifikat' => '__ID__']) }}";
-    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
-    const maxSize = 5 * 1024 * 1024;
- 
+    const issueForm = byId('tsIssueForm');
+    const revokeForm = byId('tsRevokeForm');
+    const overlays = [issueModal, detailModal];
+
+    const revokeUrlTemplate = "{{ route('operator.sertifikat.cabut', ['sertifikat' => '__ID__']) }}";
+
     const certificates = @json($sertifikat);
     const rowElements = [];
 
@@ -286,38 +239,39 @@ function renderPaginasi(navId, total, halaman, pindah) {
             yearFilter.appendChild(option);
         }
     }
- 
+
     certificates.forEach(data => {
         const row = document.createElement('tr');
         row.dataset.year = data.year;
         row._certificateData = data;
- 
+
         [data.student, data.exam, data.examDate, data.uploadDate].forEach(value => {
             const cell = document.createElement('td');
             cell.textContent = value;
             row.appendChild(cell);
         });
- 
+
         const actionCell = document.createElement('td');
         const detailButton = document.createElement('button');
         detailButton.type = 'button';
         detailButton.className = 'ts-action';
         detailButton.textContent = 'Detail';
- 
+
         detailButton.addEventListener('click', () => {
             byId('tsDetailStudent').textContent = data.student;
             byId('tsDetailExam').textContent = data.exam;
+            byId('tsDetailNumber').textContent = data.nomor;
             byId('tsDetailExamDate').textContent = data.examDate;
             byId('tsDetailUploadDate').textContent = data.uploadDate;
- 
+
             const preview = byId('tsCertificatePreview');
             const downloadLink = byId('tsDetailFile');
- 
+
             preview.replaceChildren();
             downloadLink.hidden = true;
             downloadLink.removeAttribute('href');
             downloadLink.removeAttribute('download');
- 
+
             if (data.fileUrl && data.fileType === 'application/pdf') {
                 const pdf = document.createElement('iframe');
                 pdf.src = data.fileUrl;
@@ -339,35 +293,37 @@ function renderPaginasi(navId, total, halaman, pindah) {
                 msg.textContent = 'Preview tidak tersedia untuk file ini.';
                 preview.appendChild(msg);
             }
- 
-            if (data.fileUrl) {
-                downloadLink.href = data.fileUrl;
+
+            if (data.downloadUrl) {
+                downloadLink.href = data.downloadUrl;
                 downloadLink.download = data.fileName || 'sertifikat';
                 downloadLink.hidden = false;
             }
- 
+
+            revokeForm.action = revokeUrlTemplate.replace('__ID__', data.id);
+
             detailModal._activeRow = row;
             detailModal.hidden = false;
         });
- 
+
         actionCell.appendChild(detailButton);
         row.appendChild(actionCell);
         rowElements.push(row);
         addYearOption(data.year);
     });
- 
+
     function filterRows(resetPage = true) {
         if (resetPage) halSertifikat = 1;
 
         const query = search.value.toLowerCase().trim();
         const year = yearFilter.value;
-        
+
         const visibleRows = rowElements.filter(row => {
             const matches = row.textContent.toLowerCase().includes(query) &&
                 (!year || row.dataset.year === year);
             return matches;
         });
- 
+
         tbody.replaceChildren();
 
         const maxPage = Math.ceil(visibleRows.length / PER_HALAMAN) || 1;
@@ -378,116 +334,241 @@ function renderPaginasi(navId, total, halaman, pindah) {
         const paginatedRows = visibleRows.slice(start, end);
 
         paginatedRows.forEach(row => tbody.appendChild(row));
- 
+
         emptyMessage.hidden = visibleRows.length > 0;
         emptyMessage.textContent = visibleRows.length
             ? ''
-            : (certificates.length ? 'Sertifikat tidak ditemukan.' : 'Belum ada sertifikat yang diupload.');
- 
-        renderPaginasi('paginasiSertifikat', visibleRows.length, halSertifikat, h => { 
-            halSertifikat = h; 
-            filterRows(false); 
+            : (certificates.length ? 'Sertifikat tidak ditemukan.' : 'Belum ada sertifikat yang diterbitkan.');
+
+        renderPaginasi('paginasiSertifikat', visibleRows.length, halSertifikat, h => {
+            halSertifikat = h;
+            filterRows(false);
         });
     }
- 
+
     search.addEventListener('input', () => filterRows(true));
     yearFilter.addEventListener('change', () => filterRows(true));
- 
-    byId('tsOpenUpload').addEventListener('click', () => {
-        form.reset();
-        byId('tsFileName').textContent = 'Belum ada file dipilih';
-        uploadModal.hidden = false;
-    });
- 
-    byId('tsFile').addEventListener('change', () => {
-        byId('tsFileName').textContent = byId('tsFile').files[0]?.name || 'Belum ada file dipilih';
-    });
- 
-    byId('tsEditFile').addEventListener('change', () => {
-        byId('tsEditFileName').textContent = byId('tsEditFile').files[0]?.name || 'Pilih file baru jika ingin mengganti';
-    });
- 
-    byId('tsEditButton').addEventListener('click', () => {
-        const row = detailModal._activeRow;
-        if (!row) return;
-        const data = row._certificateData;
- 
-        editForm.action = updateUrlTemplate.replace('__ID__', data.id);
-        byId('tsEditStudent').value = data.studentId || '';
-        byId('tsEditExam').value = data.exam;
-        byId('tsEditDate').value = data.dateISO || '';
-        byId('tsEditFile').value = '';
-        byId('tsEditFileName').textContent = data.fileName ? `File saat ini: ${data.fileName}` : 'Pilih file baru jika ingin mengganti';
- 
-        detailModal.hidden = true;
-        editModal.hidden = false;
-    });
- 
-    function cekFile(file) {
-        if (!allowedTypes.includes(file.type)) {
-            alert('Format file harus PDF, JPG, JPEG, atau PNG.');
-            return false;
-        }
-        if (file.size > maxSize) {
-            alert('Ukuran file maksimal 5 MB.');
-            return false;
-        }
-        return true;
+
+    // ---------- Modal Terbitkan ----------
+    @php
+        $issueCandidates = $menunggu->map(function ($m) {
+            $nilai = rtrim(rtrim(number_format((float) $m->nilai, 2, '.', ''), '0'), '.');
+            $tgl = \Carbon\Carbon::parse($m->waktu_pengumpulan)->format('d/m/Y');
+            return [
+                'id' => $m->id_pengumpulan,
+                'nama' => $m->nama_siswa,
+                'kursus' => $m->nama_kursus,
+                'projek' => $m->nama_projek,
+                'nilai' => $nilai,
+                'tanggal' => $tgl,
+            ];
+        })->values();
+    @endphp
+    const issueCandidates = @json($issueCandidates);
+
+    const issueList = byId('tsIssueList');
+    const issueSearch = byId('tsIssueSearch');
+    const issueAll = byId('tsIssueAll');
+    const issueCount = byId('tsIssueCount');
+    const issueSubmit = byId('tsIssueSubmit');
+    const openIssueBtn = byId('tsOpenIssue');
+    const selectedIssueIds = new Set();
+
+    function getFilteredCandidates() {
+        const keyword = (issueSearch ? issueSearch.value : '').toLowerCase().trim();
+        return issueCandidates.filter(item => {
+            if (!keyword) return true;
+            const hay = `${item.nama || ''} ${item.kursus || ''} ${item.projek || ''} ${item.nilai || ''} ${item.tanggal || ''}`.toLowerCase();
+            return hay.includes(keyword);
+        });
     }
- 
-    editForm.addEventListener('submit', event => {
-        const exam = byId('tsEditExam').value.trim();
-        const dateISO = byId('tsEditDate').value;
-        const replacement = byId('tsEditFile').files[0];
- 
-        if (!exam || !dateISO) {
-            event.preventDefault();
-            alert('Nama projek dan tanggal pengumpulan wajib diisi.');
+
+    function updateIssueSummary(visibleItems = []) {
+        const count = selectedIssueIds.size;
+        if (issueCount) issueCount.textContent = count;
+
+        if (issueSubmit) {
+            issueSubmit.disabled = count === 0;
+            issueSubmit.textContent = count > 0
+                ? `Terbitkan Sertifikat (${count})`
+                : 'Terbitkan Sertifikat';
+        }
+
+        if (issueAll) {
+            issueAll.disabled = visibleItems.length === 0;
+            issueAll.checked = visibleItems.length > 0 &&
+                visibleItems.every(item => selectedIssueIds.has(String(item.id)));
+        }
+    }
+
+    function renderIssueCandidates() {
+        if (!issueList) return;
+
+        const filtered = getFilteredCandidates();
+        issueList.replaceChildren();
+
+        if (!issueCandidates.length) {
+            const empty = document.createElement('p');
+            empty.className = 'ts-issue-empty';
+            empty.textContent = 'Belum ada siswa yang memenuhi syarat untuk diterbitkan.';
+            issueList.appendChild(empty);
+            updateIssueSummary([]);
             return;
         }
-        if (replacement && !cekFile(replacement)) {
-            event.preventDefault();
+
+        if (!filtered.length) {
+            const noMatch = document.createElement('p');
+            noMatch.className = 'ts-issue-empty';
+            noMatch.textContent = 'Siswa atau projek tidak ditemukan.';
+            issueList.appendChild(noMatch);
+            updateIssueSummary([]);
             return;
         }
-        editForm.querySelector('[type=submit]').disabled = true;
+
+        filtered.forEach(item => {
+            const idStr = String(item.id);
+            const isChecked = selectedIssueIds.has(idStr);
+
+            const label = document.createElement('label');
+            label.className = 'ts-candidate-card' + (isChecked ? ' is-selected' : '');
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'ts-issue-check';
+            checkbox.name = 'ids[]';
+            checkbox.value = item.id;
+            checkbox.checked = isChecked;
+
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) {
+                    selectedIssueIds.add(idStr);
+                } else {
+                    selectedIssueIds.delete(idStr);
+                }
+                label.classList.toggle('is-selected', checkbox.checked);
+                updateIssueSummary(filtered);
+            });
+
+            const body = document.createElement('span');
+            body.className = 'ts-candidate-body';
+
+            const top = document.createElement('span');
+            top.className = 'ts-candidate-top';
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'ts-candidate-name';
+            nameEl.textContent = item.nama;
+
+            const scoreEl = document.createElement('span');
+            scoreEl.className = 'ts-candidate-score';
+            scoreEl.textContent = `Nilai ${item.nilai}`;
+
+            top.appendChild(nameEl);
+            top.appendChild(scoreEl);
+
+            const metaEl = document.createElement('span');
+            metaEl.className = 'ts-candidate-meta';
+            metaEl.textContent = `${item.kursus} · ${item.projek} · Dikumpulkan ${item.tanggal}`;
+
+            body.appendChild(top);
+            body.appendChild(metaEl);
+
+            label.appendChild(checkbox);
+            label.appendChild(body);
+            issueList.appendChild(label);
+        });
+
+        updateIssueSummary(filtered);
+    }
+
+    if (openIssueBtn) {
+        openIssueBtn.addEventListener('click', () => {
+            selectedIssueIds.clear();
+            if (issueSearch) issueSearch.value = '';
+            renderIssueCandidates();
+            issueModal.hidden = false;
+            if (issueSearch) {
+                setTimeout(() => issueSearch.focus(), 50);
+            }
+        });
+    }
+
+    if (issueSearch) {
+        issueSearch.addEventListener('input', renderIssueCandidates);
+        issueSearch.addEventListener('search', renderIssueCandidates);
+    }
+
+    if (issueAll) {
+        issueAll.addEventListener('change', () => {
+            const filtered = getFilteredCandidates();
+            filtered.forEach(item => {
+                const idStr = String(item.id);
+                if (issueAll.checked) {
+                    selectedIssueIds.add(idStr);
+                } else {
+                    selectedIssueIds.delete(idStr);
+                }
+            });
+            renderIssueCandidates();
+        });
+    }
+
+    if (issueForm) {
+        issueForm.addEventListener('submit', event => {
+            if (selectedIssueIds.size === 0) {
+                event.preventDefault();
+                alert('Pilih minimal satu siswa terlebih dahulu.');
+                return;
+            }
+
+            issueForm.querySelectorAll('input[type="hidden"][name="ids[]"]').forEach(el => el.remove());
+            const renderedIds = new Set(
+                Array.from(issueList ? issueList.querySelectorAll('input[type="checkbox"][name="ids[]"]') : [])
+                    .map(cb => cb.value)
+            );
+            selectedIssueIds.forEach(idVal => {
+                if (!renderedIds.has(idVal)) {
+                    const hiddenInput = document.createElement('input');
+                    hiddenInput.type = 'hidden';
+                    hiddenInput.name = 'ids[]';
+                    hiddenInput.value = idVal;
+                    issueForm.appendChild(hiddenInput);
+                }
+            });
+
+            if (issueSubmit) {
+                issueSubmit.disabled = true;
+                issueSubmit.textContent = `Menerbitkan (${selectedIssueIds.size})...`;
+            }
+        });
+    }
+
+    // ---------- Cabut ----------
+    revokeForm.addEventListener('submit', event => {
+        if (!confirm('Cabut sertifikat ini? Siswa tidak bisa mengunduhnya lagi dan projeknya kembali ke daftar siswa yang bisa diterbitkan.')) {
+            event.preventDefault();
+        }
     });
- 
-    form.addEventListener('submit', event => {
-        const studentId = byId('tsStudent').value;
-        const exam = byId('tsExam').value.trim();
-        const examDate = byId('tsExamDate').value;
-        const file = byId('tsFile').files[0];
- 
-        if (!studentId || !exam || !examDate || !file) {
-            event.preventDefault();
-            alert('Lengkapi semua data terlebih dahulu.');
-            return;
-        }
-        if (!cekFile(file)) {
-            event.preventDefault();
-            return;
-        }
-        form.querySelector('[type=submit]').disabled = true;
-    });
- 
+
+    // ---------- Tutup modal ----------
     document.querySelectorAll('[data-ts-close]').forEach(button => {
         button.addEventListener('click', () => {
             button.closest('.ts-overlay').hidden = true;
         });
     });
- 
+
     overlays.forEach(overlay => {
         overlay.addEventListener('click', event => {
             if (event.target === overlay) overlay.hidden = true;
         });
     });
- 
+
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             overlays.forEach(overlay => { overlay.hidden = true; });
         }
     });
- 
+
     filterRows(true);
 })();
 </script>

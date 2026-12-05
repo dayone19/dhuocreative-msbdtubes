@@ -1,4 +1,5 @@
 <?php
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\Auth\LoginController;
@@ -9,7 +10,7 @@ use App\Http\Controllers\Operator\TugasController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
 use App\Http\Controllers\Operator\AbsensiController as OperatorAbsensiController;
 use App\Http\Controllers\Operator\KursusController as OperatorKursusController;
-use App\Http\Controllers\Operator\SertifikatController as OperatorSertifikatController;
+// use App\Http\Controllers\Operator\SertifikatController as OperatorSertifikatController;
 use App\Http\Controllers\Operator\PengumumanController as OperatorPengumumanController;
 use App\Http\Controllers\Tentor\DashboardController as TentorDashboardController;
 use App\Http\Controllers\Tentor\KursusController as TentorKursusController;
@@ -19,7 +20,9 @@ use App\Http\Controllers\Tentor\TugasController as TentorTugasController;
 use App\Http\Controllers\Tentor\PengumumanController as TentorPengumumanController;
 use App\Http\Controllers\Tentor\JadwalController as TentorJadwalController;
 use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
-use App\Http\Controllers\Siswa\SertifikatController as SertifikatController;
+// use App\Http\Controllers\Siswa\SertifikatController as SertifikatController;
+use App\Http\Controllers\Operator\SertifikatController as OperatorSertifikatController;
+use App\Http\Controllers\Siswa\SertifikatController as SiswaSertifikatController;
 
 // controller admin
 use App\Http\Controllers\Admin\DashboardController;
@@ -69,6 +72,7 @@ Route::post('/forgotPass/verify-otp', [ForgotPasswordController::class, 'verifyO
     ->name('password.verify');
 Route::post('/forgotPass/reset-password', [ForgotPasswordController::class, 'resetPassword'])
     ->name('password.reset');    
+
 
 // tentor
 Route::middleware(['auth', 'db.role', 'prevent.back'])->prefix('tentor')->name('tentor.')->group(function () {
@@ -203,4 +207,37 @@ Route::middleware(['auth', 'db.role', 'prevent.back'])->prefix('admin')->name('a
     Route::post('/pengumuman', [AdminPengumumanController::class, 'store'])->name('pengumuman.store');
     Route::put('/pengumuman/{id}', [AdminPengumumanController::class, 'update'])->name('pengumuman.update');
     Route::delete('/pengumuman/{id}', [AdminPengumumanController::class, 'destroy'])->name('pengumuman.destroy');
+});
+
+
+
+// ---------- 1) PREVIEW UNTUK FRONTEND (tanpa database, tanpa library PDF) ----------
+// Buka: http://localhost:8000/dev/sertifikat
+// Coba teks panjang: /dev/sertifikat?nama=Muhammad Abdurrahman Al-Fatih Nasution&kursus=Pemrograman Web Lanjutan
+if (app()->environment('local')) {
+    Route::get('/dev/sertifikat', function (Request $r) {
+        return view('sertifikat.template', [
+            'namaSiswa'  => $r->query('nama', 'Hafiz Ahmad Aulia Situmeang'),
+            'namaKursus' => $r->query('kursus', 'Python Programming'),
+            'nomor'      => $r->query('nomor', 'DHC-2026-0004'),
+            'bgSrc'      => asset('img/sertifikat-bg.png'),
+            'preview'    => true,
+        ]);
+    });
+}
+
+// ---------- 2) OPERATOR ----------
+// TODO: pakai middleware role operator milikmu
+Route::middleware(['auth'])->prefix('operator')->name('operator.')->group(function () {
+    Route::get('/sertifikat',                        [OperatorSertifikatController::class, 'index'])->name('sertifikat');
+    Route::post('/sertifikat/terbitkan',             [OperatorSertifikatController::class, 'terbitkan'])->name('sertifikat.terbitkan');
+    Route::post('/sertifikat/{sertifikat}/cabut',    [OperatorSertifikatController::class, 'cabut'])->name('sertifikat.cabut');
+    Route::get('/sertifikat/{sertifikat}/file',      [OperatorSertifikatController::class, 'file'])->name('sertifikat.file');
+});
+
+// ---------- 3) SISWA ----------
+// TODO: pakai middleware role siswa milikmu
+Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () {
+    Route::get('/sertifikat',                        [SiswaSertifikatController::class, 'index'])->name('sertifikat');
+    Route::get('/sertifikat/{sertifikat}/file',      [SiswaSertifikatController::class, 'file'])->name('sertifikat.file');
 });

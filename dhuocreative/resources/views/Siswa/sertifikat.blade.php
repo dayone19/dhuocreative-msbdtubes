@@ -35,9 +35,11 @@
             @if ($s->adalah_gambar)
                 <img src="{{ $s->url }}" alt="Sertifikat {{ $s->nama_projek }}">
             @else
-                <div style="display:flex;align-items:center;justify-content:center;height:100%;min-height:200px;">
-                    <i class="bi bi-file-earmark-pdf" style="font-size:72px;"></i>
-                </div>
+                {{-- Sertifikat otomatis berupa PDF: tampilkan langsung sebagai preview.
+                     Kalau mau kembali ke ikon PDF seperti desain awal, ganti iframe ini dengan blok ikon lama. --}}
+                <iframe src="{{ $s->url }}#toolbar=0&navpanes=0&view=Fit"
+                        title="Preview sertifikat {{ $s->nama_projek }}"
+                        style="width:100%;height:100%;min-height:260px;border:0;"></iframe>
             @endif
         </div>
 
