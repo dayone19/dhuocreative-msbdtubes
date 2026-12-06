@@ -14,6 +14,8 @@ class SertifikatController extends Controller
         $data = DB::table('sertifikat as s')
             ->join('users as u', 's.id_siswa', '=', 'u.id_user')
             ->leftJoin('users as t', 's.id_tentor', '=', 't.id_user')
+            // sertifikat yang dicabut punya file_sertifikat kosong -> jangan ditampilkan
+            ->where('s.file_sertifikat', '<>', '')
             ->select(
                 's.id_sertifikat',
                 's.id_siswa',
@@ -65,17 +67,16 @@ class SertifikatController extends Controller
         $sertifikat = DB::table('sertifikat')->where('id_sertifikat', $id)->first();
         abort_if(!$sertifikat, 404);
 
+        // [SERTIFIKAT OTOMATIS] sertifikat yang dicabut: file dikosongkan -> tidak ada yang bisa dibuka
+        abort_if($sertifikat->file_sertifikat === '', 404, 'Sertifikat ini sudah dicabut.');
+
         $rawPath = $sertifikat->file_sertifikat;
         $normalized = str_starts_with($rawPath, 'sertifikat/') ? $rawPath : 'sertifikat/' . $rawPath;
         $filePath = storage_path('app/public/' . $normalized);
 
-        if (!file_exists($filePath)) {
-            $dir = dirname($filePath);
-            if (!is_dir($dir)) {
-                mkdir($dir, 0777, true);
-            }
-            file_put_contents($filePath, "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000052 00000 n \n0000000101 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n178\n%%EOF");
-        }
+        // [SERTIFIKAT OTOMATIS] Blok lama yang membuat PDF kosong palsu kalau file tidak ada DIHAPUS:
+        // sertifikat yang hilang akan tampil seperti sertifikat valid yang kosong, itu menyesatkan.
+        abort_unless(file_exists($filePath), 404, 'File sertifikat tidak ditemukan.');
 
         $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
         $mime = match ($ext) {

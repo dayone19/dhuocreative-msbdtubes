@@ -32,9 +32,9 @@
 
         <div class="o-schedule-panel">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-            <a href="{{ route('operator.jadwal', ['minggu' => $prevWeek]) }}" style="text-decoration: none; padding: 7px 16px; font-size: 13px; font-weight: 700; color: #286c65; background: #ffffff; border: 1.5px solid #286c65; border-radius: 20px;">‹ Minggu Lalu</a>
+            <a href="{{ route('admin.jadwal', ['minggu' => $prevWeek]) }}" style="text-decoration: none; padding: 7px 16px; font-size: 13px; font-weight: 700; color: #286c65; background: #ffffff; border: 1.5px solid #286c65; border-radius: 20px;">‹ Minggu Lalu</a>
             <span style="font-weight: 800; color: #df6833; font-size: 16px;">Periode: {{ $labelMinggu }}</span>
-            <a href="{{ route('operator.jadwal', ['minggu' => $nextWeek]) }}" style="text-decoration: none; padding: 7px 16px; font-size: 13px; font-weight: 700; color: #286c65; background: #ffffff; border: 1.5px solid #286c65; border-radius: 20px;">Minggu Depan ›</a>
+            <a href="{{ route('admin.jadwal', ['minggu' => $nextWeek]) }}" style="text-decoration: none; padding: 7px 16px; font-size: 13px; font-weight: 700; color: #286c65; background: #ffffff; border: 1.5px solid #286c65; border-radius: 20px;">Minggu Depan ›</a>
         </div>
     <div class="o-week-grid" id="ringkasanMingguan">
             @foreach($jadwalMingguan as $hari => $data)
@@ -262,7 +262,7 @@
             <h2>Tambah Jadwal</h2>
         </div>
 
-        <form id="formJadwal" action="{{route('operator.jadwal.store')}}" method="POST">
+        <form id="formJadwal" action="{{route('admin.jadwal.store')}}" method="POST">
             @csrf
             <input type="hidden" name="id_jadwal" id="jadwalId">
             <div class="o-form-grid">

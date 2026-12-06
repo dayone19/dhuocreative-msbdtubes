@@ -19,6 +19,7 @@ class SertifikatController extends Controller
 
         $daftar = $this->sertifikat->daftar()
             ->where('s.id_siswa', $idSiswa)
+            ->where('s.file_sertifikat', '<>', '')
             ->orderByDesc('s.tanggal_upload')
             ->get();
 

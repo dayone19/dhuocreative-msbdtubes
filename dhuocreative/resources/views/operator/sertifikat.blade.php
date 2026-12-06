@@ -46,6 +46,7 @@
                     <th>Nama Projek</th>
                     <th>Tanggal Pengumpulan</th>
                     <th>Tanggal Terbit</th>
+                    <th>Status</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
@@ -134,6 +135,10 @@
                 <dd id="tsDetailNumber">-</dd>
             </div>
             <div>
+                <dt>Status</dt>
+                <dd id="tsDetailStatus">-</dd>
+            </div>
+            <div>
                 <dt>Tanggal Pengumpulan</dt>
                 <dd id="tsDetailExamDate">-</dd>
             </div>
@@ -154,9 +159,15 @@
             Download Sertifikat
         </a>
 
-        <form id="tsRevokeForm" method="POST" action="#" style="margin-top:10px">
+        {{-- Status Terbit -> tombol Cabut. Status Dicabut -> tombol Terbitkan Ulang (nomor tetap sama). --}}
+        <form id="tsRevokeForm" method="POST" action="#" style="margin-top:10px" hidden>
             @csrf
             <button type="submit" class="ts-btn ts-btn-full">Cabut Sertifikat</button>
+        </form>
+
+        <form id="tsReissueForm" method="POST" action="#" style="margin-top:10px" hidden>
+            @csrf
+            <button type="submit" class="ts-btn ts-btn-primary ts-btn-full">Terbitkan Ulang</button>
         </form>
     </section>
 </div>
@@ -222,9 +233,11 @@ function renderPaginasi(navId, total, halaman, pindah) {
     const detailModal = byId('tsDetailModal');
     const issueForm = byId('tsIssueForm');
     const revokeForm = byId('tsRevokeForm');
+    const reissueForm = byId('tsReissueForm');
     const overlays = [issueModal, detailModal];
 
     const revokeUrlTemplate = "{{ route('operator.sertifikat.cabut', ['sertifikat' => '__ID__']) }}";
+    const reissueUrlTemplate = "{{ route('operator.sertifikat.terbit-ulang', ['sertifikat' => '__ID__']) }}";
 
     const certificates = @json($sertifikat);
     const rowElements = [];
@@ -245,7 +258,9 @@ function renderPaginasi(navId, total, halaman, pindah) {
         row.dataset.year = data.year;
         row._certificateData = data;
 
-        [data.student, data.exam, data.examDate, data.uploadDate].forEach(value => {
+        const statusLabel = data.status === 'terbit' ? 'Terbit' : 'Dicabut';
+
+        [data.student, data.exam, data.examDate, data.uploadDate, statusLabel].forEach(value => {
             const cell = document.createElement('td');
             cell.textContent = value;
             row.appendChild(cell);
@@ -261,6 +276,7 @@ function renderPaginasi(navId, total, halaman, pindah) {
             byId('tsDetailStudent').textContent = data.student;
             byId('tsDetailExam').textContent = data.exam;
             byId('tsDetailNumber').textContent = data.nomor;
+            byId('tsDetailStatus').textContent = statusLabel;
             byId('tsDetailExamDate').textContent = data.examDate;
             byId('tsDetailUploadDate').textContent = data.uploadDate;
 
@@ -290,7 +306,9 @@ function renderPaginasi(navId, total, halaman, pindah) {
                 preview.appendChild(img);
             } else {
                 const msg = document.createElement('p');
-                msg.textContent = 'Preview tidak tersedia untuk file ini.';
+                msg.textContent = data.status === 'terbit'
+                    ? 'Preview tidak tersedia untuk file ini.'
+                    : 'Sertifikat ini sedang dicabut, jadi tidak ada file yang bisa ditampilkan.';
                 preview.appendChild(msg);
             }
 
@@ -300,7 +318,11 @@ function renderPaginasi(navId, total, halaman, pindah) {
                 downloadLink.hidden = false;
             }
 
+            // Terbit -> tombol Cabut; Dicabut -> tombol Terbitkan Ulang
             revokeForm.action = revokeUrlTemplate.replace('__ID__', data.id);
+            reissueForm.action = reissueUrlTemplate.replace('__ID__', data.id);
+            revokeForm.hidden = data.status !== 'terbit';
+            reissueForm.hidden = data.status === 'terbit';
 
             detailModal._activeRow = row;
             detailModal.hidden = false;
@@ -545,7 +567,7 @@ function renderPaginasi(navId, total, halaman, pindah) {
 
     // ---------- Cabut ----------
     revokeForm.addEventListener('submit', event => {
-        if (!confirm('Cabut sertifikat ini? Siswa tidak bisa mengunduhnya lagi dan projeknya kembali ke daftar siswa yang bisa diterbitkan.')) {
+        if (!confirm('Cabut sertifikat ini? Siswa tidak bisa melihat atau mengunduhnya lagi. Nomornya tetap tersimpan dan sertifikat bisa diterbitkan ulang.')) {
             event.preventDefault();
         }
     });

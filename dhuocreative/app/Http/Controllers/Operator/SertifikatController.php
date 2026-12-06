@@ -48,13 +48,16 @@ class SertifikatController extends Controller
                 'tentor'      => $s->nama_tentor ?? 'Tentor',
                 'exam'        => $s->nama_projek,
                 'nomor'       => $this->sertifikat->nomor($s),
+                'status'      => $s->status,
                 'examDate'    => $pengumpulan->format('d/m/Y'),
                 'dateISO'     => $pengumpulan->format('Y-m-d'),
                 'uploadDate'  => $terbit->format('d/m/Y H:i'),
                 'year'        => (string) $pengumpulan->year,
                 'fileName'    => $namaTampil,
                 'fileUrl'     => route('operator.sertifikat.file', ['sertifikat' => $s->id_sertifikat]),
-                'downloadUrl' => route('operator.sertifikat.file', ['sertifikat' => $s->id_sertifikat, 'download' => 1]),
+                'downloadUrl' => $s->status === 'terbit'
+                    ? route('operator.sertifikat.file', ['sertifikat' => $s->id_sertifikat, 'download' => 1])
+                    : null,
                 'fileType'    => $fileType,
             ];
         })->values();
@@ -104,15 +107,33 @@ class SertifikatController extends Controller
 
     public function cabut($idSertifikat)
     {
-        $this->sertifikat->hapus($idSertifikat);
+        $this->sertifikat->cabut($idSertifikat);
 
-        return back()->with('success', 'Sertifikat dihapus. Projeknya kembali muncul di daftar siswa yang bisa diterbitkan.');
+        return back()->with('success', 'Sertifikat dicabut.');
+    }
+
+    public function terbitUlang($idSertifikat)
+    {
+        try {
+            $this->sertifikat->terbitUlang($idSertifikat);
+        } catch (Throwable $e) {
+            report($e);
+
+            $pesan = ($e instanceof HttpException || config('app.debug'))
+                ? $e->getMessage()
+                : 'Terjadi kesalahan di server. Cek storage/logs/laravel.log.';
+
+            return back()->withErrors(['ids' => 'Gagal menerbitkan ulang: ' . $pesan]);
+        }
+
+        return back()->with('success', 'Sertifikat diterbitkan ulang.');
     }
 
     /** Tampil di browser; tambahkan ?download untuk mengunduh. */
     public function file(Request $request, $idSertifikat)
     {
-        $d = $this->sertifikat->ambil($idSertifikat);
+        // operator boleh melihat juga yang berstatus dicabut
+        $d = $this->sertifikat->ambil($idSertifikat, null, true);
 
         return $this->sertifikat->berkas($d, $request->has('download'));
     }

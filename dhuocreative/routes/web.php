@@ -225,6 +225,7 @@ Route::middleware(['auth'])->prefix('operator')->name('operator.')->group(functi
     // Route::get('/sertifikat',                        [OperatorSertifikatController::class, 'index'])->name('sertifikat');
     Route::post('/sertifikat/terbitkan',             [OperatorSertifikatController::class, 'terbitkan'])->name('sertifikat.terbitkan');
     Route::post('/sertifikat/{sertifikat}/cabut',    [OperatorSertifikatController::class, 'cabut'])->name('sertifikat.cabut');
+    Route::post('/sertifikat/{sertifikat}/terbit-ulang', [OperatorSertifikatController::class, 'terbitUlang'])->name('sertifikat.terbit-ulang');
     // Route::get('/sertifikat/{sertifikat}/file',      [OperatorSertifikatController::class, 'file'])->name('sertifikat.file');
 });
 

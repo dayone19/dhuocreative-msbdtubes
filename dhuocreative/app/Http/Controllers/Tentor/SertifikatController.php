@@ -18,6 +18,8 @@ class SertifikatController extends Controller
         $data = DB::table('sertifikat')
             ->join('users', 'sertifikat.id_siswa', '=', 'users.id_user')
             ->where('sertifikat.id_tentor', $idTentor)
+            // sertifikat yang dicabut punya file_sertifikat kosong -> jangan ditampilkan
+            ->where('sertifikat.file_sertifikat', '<>', '')
             ->orderByDesc('sertifikat.tanggal_upload')
             ->select(
                 'sertifikat.id_sertifikat',
@@ -138,6 +140,8 @@ class SertifikatController extends Controller
         $sertifikat = DB::table('sertifikat')
             ->where('id_sertifikat', $idSertifikat)
             ->where('id_tentor', auth()->id())
+            // [SERTIFIKAT OTOMATIS] yang dicabut (file kosong) dianggap tidak ada
+            ->where('file_sertifikat', '<>', '')
             ->first();
 
         abort_if(!$sertifikat, 404);
